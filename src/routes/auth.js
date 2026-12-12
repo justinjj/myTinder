@@ -45,9 +45,14 @@ authRouter.post("/login", async (req, res) => {
       const token = await user.getJWT();
 
       res.cookie("token", token, {
+        httpOnly: true,
+        sameSite: "lax",
         expires: new Date(Date.now() + 8 * 3600000),
       });
-      res.send("Login Successful!!!");
+      res.json({
+        message: "Login Successful",
+        data: user
+      });
     } else {
       throw new Error("Invalid credentials");
     }
@@ -57,10 +62,13 @@ authRouter.post("/login", async (req, res) => {
 });
 
 authRouter.post("/logout", async (req, res) => {
-  res.cookie("token", null, {
-    expires: new Date(Date.now()),
+  res.clearCookie("token", {
+    httpOnly: true,
+    sameSite: "lax",
   });
-  res.send("Logout Successful!!");
+  res.json({
+    message: "Logout Successful!!"
+  });
 });
 
 module.exports = authRouter;

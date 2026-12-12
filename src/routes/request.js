@@ -46,9 +46,12 @@ requestRouter.post(
 
       const data = await connectionRequest.save();
 
+      const message = "ignored" === status
+        ? req.user.firstName + " " + status + " at " + toUser.firstName
+        : req.user.firstName + " is " + status + " in " + toUser.firstName;
+
       res.json({
-        message:
-          req.user.firstName + " is " + status + " in " + toUser.firstName,
+        message,
         data,
       });
     } catch (err) {
@@ -57,4 +60,40 @@ requestRouter.post(
   }
 );
 
+requestRouter.post("/request/review/:status/:requestId", userAuth, async (req, res)  => {
+  try {
+    const requestId = req.params.requestId;
+    const status = req.params.status;
+    const loggedInUserId = req.user._id;
+
+    const allowedStatus = ["accepeted", "rejected"];
+    if (!allowedStatus.includes(status)) {
+      return res.status(400)
+        .json({ message: "Invalid status type: " + status });
+    }
+
+
+    const connectionRequest = await ConnectionRequest.findOne({ 
+      _id: requestId,
+      toUserId: loggedInUserId,
+      status: "interested"
+    });
+    if (!connectionRequest) {
+      return res.status(404).json({ message: "Connection Request Not Found!"})
+    }
+
+    connectionRequest.status = status;
+    const data = await connectionRequest.save(); 
+
+    res.json({
+      message: "Connection request " + status,
+      data
+    });
+
+  }
+  catch (err) {
+    res.status(400).send("ERROR: " + err.message);
+  }
+
+});
 module.exports = requestRouter;
